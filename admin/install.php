@@ -6,14 +6,26 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$lockPath = adm_install_lock_path();
-$locked   = adm_installed();   // 有安装锁或已有账号文件都算已安装（兼容旧部署）
-$step     = max(1, min(4, (int)($_GET['step'] ?? 1)));
-$err      = '';
+$lockPath  = adm_install_lock_path();
+$rawStep   = (int)($_GET['step'] ?? 1);
+$step      = max(1, min(5, $rawStep));   // 5 = 完成态
+$err       = '';
+$hasLock   = is_file($lockPath);
 
-// 已安装则只允许查看，不允许改动（除非显式 unlock=1 且知晓后果）
-if ($locked && ($_GET['unlock'] ?? '') !== '1') {
-    $step = 5; // 完成态提示页
+// 安装会话标记：从 step1 起标记"正在安装"，避免 step3 写入账号后被 adm_installed()
+// 提前判定为已安装而锁死流程（否则用户永远看不到 step4、装不完）。
+$installing = !empty($_SESSION['m3u8_installing']);
+
+// 有安装锁 = 安装真正完成，无条件锁定（裝鎖是最权威的完成标志）。
+// 仅有账号无锁 = 兼容旧部署视为已安装；但本次会话正在走向导时不锁。
+$locked = $hasLock || (adm_installed() && !$installing);
+if ($locked && ($_GET['unlock'] ?? '') !== '1' && $rawStep !== 5) {
+    $step = 5;
+}
+
+// 仅在明确走向导步骤（1-4）时打标记；完成态(5)或有锁时不打，避免完成后又重新解锁
+if ($rawStep >= 1 && $rawStep <= 4 && !$hasLock && ($_GET['unlock'] ?? '') !== '1') {
+    $_SESSION['m3u8_installing'] = 1;
 }
 
 /* ---------- 环境自检 ---------- */
@@ -92,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
                     $err = '账号写入数据库失败';
                 } else {
                     // 同步落一份文件账号作回退：DB 未来故障时仍能登录（红线：DB 是增强不是依赖）
-                    @adm_secrets_write($user, $hash);
+                    @adm_secrets_write(['user' => $user, 'pass' => $hash]);
                     adm_redirect('install.php?step=4');
                 }
             }
@@ -108,6 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
         if (@file_put_contents($lockPath, json_encode($info, JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
             $err = '安装锁写入失败，请检查数据目录权限';
         } else {
+            unset($_SESSION['m3u8_installing']);  // 安装完成，解除会话标记
             adm_redirect('install.php?step=5');
         }
     }
