@@ -1,0 +1,16 @@
+# 运行期生成（每台服务器各自生成，绝不入库）
+config.local.php
+config.local.php.bak
+m3u8api-data/
+DADCache/
+.data/
+admin/data/
+admin/secrets.php
+*.log
+*.db
+*.db-wal
+*.db-shm
+db.config.php
+install.lock
+*.pyc
+__pycache__/
