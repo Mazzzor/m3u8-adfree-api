@@ -16,7 +16,7 @@
 | ⏱ 链接时效 | 采集接口可用，样本链接有时效 |
 | ⏳ 待复核 | 本轮未取到样本，拿到真实播放地址后靠嗅探自动识别 |
 
-### ✅ 实测通过（12 家）
+### ✅ 实测通过（16 家）
 
 | 资源站 | 官网 | 分片 | 备注 |
 |---|---|---|---|
@@ -32,6 +32,13 @@
 | 360 资源 | 360zy.vip | ts | |
 | OK 资源 | okzyw.cc | ts | |
 | 闪电资源 | shandianzy.com | ts | |
+| 牛牛资源 | niuniuzy.cc | ts | 异目录广告段已删净 |
+| 百度云资源 | bdzy.tv | jpeg | 无广告整齐流，零删除 |
+| 鸭鸭资源 | yayazy.com | ts | 异目录广告段已删净 |
+| 最大资源 | zuidazy.co | ts | 异目录广告段已删净 |
+
+> 2026-12-04 复核新增 4 家（牛牛/百度云/鸭鸭/最大），均取到真实 m3u8 并跑引擎验证：
+> 前 3 家命中异目录广告判据、广告段删净；百度云为单目录 .jpeg 无广告流、零删除。
 
 ### ⏱ 链接时效（2 家）
 
@@ -40,13 +47,15 @@
 | U酷资源 | ukuzy.com | 历史上实测成功 |
 | 无尽资源 | wujinzy.com | 历史上实测成功 |
 
-### ⏳ 待复核（20 家）
+### ⏳ 待复核（16 家）
 
 非凡资源(ffzy5.tv)、新浪资源(xinlangzy.com)、极速资源(jisuzy.com)、茅台资源(mtzy.tv)、
-牛牛资源(niuniuzy.cc)、豪华资源(haohuazy.com)、电影天堂(dyttzy.tv)、百度云资源(bdzy.tv)、
-鸭鸭资源(yayazy.com)、最大资源(zuidazy.co)、淘片资源(taopianzy.com)、速播资源(suboziyuan.net)、
+豪华资源(haohuazy.com)、电影天堂(dyttzy.tv)、淘片资源(taopianzy.com)、速播资源(suboziyuan.net)、
 红牛资源(hongniuzy.net)、爱坤 iKun(ikunzy.com)、如意资源(ryzy.tv)、魔爪资源(mzzy.me)、
 豆瓣资源(dbzy.tv)、卧龙资源(wolongzyw.com)、旺旺短剧(wwzy.tv)、优质资源(yzzy.tv)。
+
+> 2026-12-04 复核结果：20 家中 4 家取到样本升级为实测；其余 16 家采集接口失效
+> （404 / 空列表 / 连接超时 / HTML 拦截页），非引擎问题。拿到真实播放地址后靠嗅探即可自动识别。
 
 > 清单来源：`www.ldddh.com`「影视资源站」分类 + 公开采集接口整理，详见 `sites.php`。
 > "待复核"不代表不支持——引擎靠结构嗅探工作，拿到真实播放地址即可自动处理。
