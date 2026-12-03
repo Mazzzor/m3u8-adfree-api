@@ -1,0 +1,25 @@
+<?php
+/**
+ * config.local.php 模板：复制为本目录的 config.local.php 后按需修改。
+ * 删掉 config.local.php 即恢复 config.php 里的默认值。
+ *
+ * 数据库账号密码不写在这里——由安装向导写入 <data_dir>/.cache/db.config.php。
+ *
+ * 两种部署方式，二选一：
+ *  A. 数据留在站点根内（默认，开箱即用）：用 __DIR__ 相对路径，换目录/换服务器无需改。
+ *     必须在 nginx 里挡掉 .cache/ 与 *.log，见 deploy/nginx.m3u8api.conf.example。
+ *  B. 数据放站点根外（更安全）：改成站点根外的绝对路径，并确保 PHP 的
+ *     open_basedir 包含该目录，否则 PHP 读写会被拦。
+ */
+if (!defined('M3U8_API')) { http_response_code(404); exit; }
+
+return [
+    // 方式 A：站点根内，相对定位（推荐，配合 nginx 保护片段使用）
+    'data_dir'  => __DIR__ . '/m3u8api-data',
+
+    // 方式 B 示例（按实际路径改，并确认 open_basedir 放行）：
+    // 'data_dir' => '/www/wwwroot/m3u8-private-data',
+
+    // 源站分片带 ?hash= 时效参数，缓存 TTL 别设太大，否则「命中但分片 403」
+    'cache_ttl' => 600,
+];
