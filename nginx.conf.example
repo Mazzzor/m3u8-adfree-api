@@ -1,0 +1,26 @@
+# m3u8api 私有数据保护片段（nginx）
+#
+# 用法：把下面 location 块复制进站点的 server {} 里，然后 nginx -t && 重载。
+# 若你的面板（宝塔等）已自带等价规则，无需重复添加。
+#
+# 为什么需要它：
+#   - 含密码的 PHP 文件（db.config.php / secrets.php / config.local.php）自身有
+#     M3U8_API 常量保护，Web 直连只会返回 404，这一层程序自带、不依赖 nginx。
+#   - 但 logs/*.log、meta/*.json、learned.json、proxy_ip 是纯数据文件，
+#     没有内容级保护，必须靠 nginx 拒绝，否则访问日志（IP/播放记录）可被下载。
+#
+# 这些规则按「目录名/.cache」「扩展名」匹配，不绑定具体上级路径，
+# 所以无论 data_dir 是站点根内的 m3u8api-data 还是别处，都同样生效。
+
+# 1) 私有数据目录整段拒绝：db.config.php / secrets.php / install.lock /
+#    m3u8.db / meta/*.json / learned.json / proxy_ip 全在里面
+location ~* /\.cache(/|$) { return 404; }
+
+# 2) 日志与备份类文件
+location ~* \.(log|sql|sqlite|db|bak|old|swp)$ { return 404; }
+
+# 3) 运行期配置与敏感脚本（纵深防御，它们本身也有常量保护）
+location ~* /(config\.local\.php|admin/secrets\.php|admin/db\.config\.php)$ { return 404; }
+
+# 4) 禁止目录列表
+autoindex off;
