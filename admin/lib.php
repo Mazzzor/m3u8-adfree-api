@@ -94,7 +94,9 @@ function adm_csrf_ok()
 
 function adm_install_lock_path()
 {
-    return dirname(__DIR__) . '/m3u8api-data/.cache/install.lock';
+    // 跟随 data_dir：与 db.config.php / secrets.php / m3u8.db 同目录，避免默认部署时路径分裂。
+    // 生产环境 config.local.php 把 data_dir 指向 m3u8api-data，结果不变。
+    return data_dir() . '/.cache/install.lock';
 }
 
 // 是否已完成首次安装：有安装锁，或（兼容旧部署）已有文件账号
