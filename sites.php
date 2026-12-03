@@ -27,6 +27,10 @@ return [
     ['name' => '360 资源',   'site' => '360zy.vip',        'api' => '360zyzz.com/api.php/provide/vod',      'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => 'OK 资源',    'site' => 'okzyw.cc',         'api' => 'api.okzyw.net/.../okm3u8',             'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => '闪电资源',   'site' => 'shandianzy.com',   'api' => 'sdzyapi.com/.../sdm3u8',              'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
+    ['name' => '牛牛资源',   'site' => 'niuniuzy.cc',      'api' => 'api.niuniuzy.me/.../nnm3u8',          'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => '异目录广告段已删净'],
+    ['name' => '百度云资源', 'site' => 'bdzy.tv',          'api' => 'api.apibdzy.com/api.php/provide/vod',  'engine' => 'Bf',      'status' => 'ok', 'ext' => 'jpeg',  'note' => '无广告整齐流，零删除'],
+    ['name' => '鸭鸭资源',   'site' => 'yayazy.com',       'api' => 'cj.yayazy.net/.../yym3u8',             'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => '异目录广告段已删净'],
+    ['name' => '最大资源',   'site' => 'zuidazy.co',       'api' => 'api.zuidapi.com/.../zuidam3u8',       'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => '异目录广告段已删净'],
 
     // ===== 链接时效（接口可用，样本过期） =====
     ['name' => 'U酷资源',    'site' => 'ukuzy.com',        'api' => 'api.ukuapi88.com/api.php/provide/vod', 'engine' => 'Bf（推定）', 'status' => 'timing', 'ext' => 'ts', 'note' => '历史上实测成功'],
@@ -37,12 +41,8 @@ return [
     ['name' => '新浪资源',   'site' => 'xinlangzy.com',    'api' => 'api.xinlangapi.com/...',               'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '极速资源',   'site' => 'jisuzy.com',       'api' => 'jszyapi.com/api.php/provide/vod',      'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '茅台资源',   'site' => 'mtzy.tv',          'api' => 'caiji.maotaizy.cc/.../mtm3u8',        'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
-    ['name' => '牛牛资源',   'site' => 'niuniuzy.cc',      'api' => 'api.niuniuzy.me/.../nnm3u8',          'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '豪华资源',   'site' => 'haohuazy.com',     'api' => 'hhzyapi.com/api.php/provide/vod',      'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '电影天堂',   'site' => 'dyttzy.tv',        'api' => 'caiji.dyttzyapi.com/api.php/provide/vod', 'engine' => '',     'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
-    ['name' => '百度云资源', 'site' => 'bdzy.tv',          'api' => 'api.apibdzy.com/api.php/provide/vod',  'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
-    ['name' => '鸭鸭资源',   'site' => 'yayazy.com',       'api' => 'cj.yayazy.net/.../yym3u8',             'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
-    ['name' => '最大资源',   'site' => 'zuidazy.co',       'api' => 'api.zuidapi.com/.../zuidam3u8',       'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '淘片资源',   'site' => 'taopianzy.com',    'api' => 'taopianapi.com/cjapi/mc10/vod/json.html', 'engine' => '',    'status' => 'pending', 'ext' => 'ts', 'note' => '采集接口格式特殊'],
     ['name' => '速播资源',   'site' => 'suboziyuan.net',   'api' => 'subocj.com/api.php/provide/vod',       'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '样本失效'],
     ['name' => '红牛资源',   'site' => 'hongniuzy.net',    'api' => 'hongniuzy2.com/.../hnm3u8',           'engine' => '',        'status' => 'pending', 'ext' => 'ts', 'note' => '采集接口返回空'],
