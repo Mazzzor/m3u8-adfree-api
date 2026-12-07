@@ -5,6 +5,25 @@
 
 ---
 
+## 下载与安装
+
+| 方式 | 地址 |
+|---|---|
+| 一键安装包（推荐） | [v1.0 install.zip](https://github.com/Mazzzor/m3u8-adfree-api/releases/download/v1.0.0/m3u8-adfree-api-v1.0-install.zip) |
+| 源码仓库 | https://github.com/Mazzzor/m3u8-adfree-api |
+
+安装包 SHA256：`6734bd05d5f0228248e6ab871a104fde8d776a8622243616203cf20f2d5c0e8f`
+
+三步走：解压后把 `m3u8api/` 整个目录上传到站点根 → 目录属主设为 PHP 运行用户（`www` / `nginx`）
+→ 浏览器打开 `http://你的域名/m3u8api/admin/install.php` 走四步向导
+（环境自检 → 数据库 → 管理员账号 → 完成）。
+
+环境要求：PHP **7.4+**、需 `curl` 扩展；数据库可选（默认 SQLite，零配置）。
+
+**完整安装步骤、nginx 保护规则、安全须知与常见问题见 [INSTALL.md](INSTALL.md)。**
+
+---
+
 ## 支持的平台（影视资源站）
 
 已收录 **34 家**影视资源站。识别**不依赖写死的域名**——资源站 CDN 域名频繁更换，
