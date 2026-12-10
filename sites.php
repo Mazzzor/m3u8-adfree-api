@@ -24,6 +24,7 @@ return [
     ['name' => '猫眼资源',   'site' => 'maoyanzy.com',     'api' => 'api.maoyanapi.top/api.php/provide/vod', 'engine' => 'Bf',     'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => '樱花资源',   'site' => 'm3u8.apiyhzy.com', 'api' => 'apiyhzy.com/api.php/provide/vod',      'engine' => 'Bf',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => '魔都资源',   'site' => 'moduzy.vip',       'api' => 'www.mdzyapi.com/api.php/provide/vod',  'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
+    ['name' => '西瓜资源',   'site' => 'xgplay13.com',     'api' => '—',                                    'engine' => 'Xg',      'status' => 'ok', 'ext' => 'ts',    'note' => '正片为大量 5 片/20 秒小段，专用 Xg 规则精准删连续短段广告'],
     ['name' => '360 资源',   'site' => '360zy.vip',        'api' => '360zyzz.com/api.php/provide/vod',      'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => 'OK 资源',    'site' => 'okzyw.cc',         'api' => 'api.okzyw.net/.../okm3u8',             'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
     ['name' => '闪电资源',   'site' => 'shandianzy.com',   'api' => 'sdzyapi.com/.../sdm3u8',              'engine' => 'Ff',      'status' => 'ok', 'ext' => 'ts',    'note' => ''],
