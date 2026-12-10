@@ -19,6 +19,10 @@ $CONFIG = [
         'LZ' => ['lz-', 'cdnlz', 'lzcdn'],
         'Ff' => ['ffzy'],
         'Bf' => ['cdnbf', 'bbffcdn', 'bbffvip', 'fengbao', 'bfllvip', 's3.bfllvip'],
+        // 西瓜资源（xgplay）：正片被切成大量 5 片/20 秒的 DISCONTINUITY 小段，
+        // 通用 FfTXT 的 hitLegacy 会把正片小段当广告误删（实测删 209/359 片）。
+        // 西瓜广告是「连续多个短段」合并成 4–6 片 / 15–25 秒，走专用保守函数 XgTXT。
+        'Xg' => ['xgplay'],
     ],
 
     // 分片文件扩展名白名单。主流资源站用 .ts；部分站（实测索尼资源 v14.rstu6.com）
@@ -1476,6 +1480,116 @@ function FfTXT($m3u8, $domain, $urldir, &$stats = null)
     return $result;
 }
 
+/**
+ * 西瓜资源专用去广告（XgTXT）。
+ *
+ * 背景：西瓜的正片被切成大量 5 片/20 秒的 DISCONTINUITY 小段，通用 FfTXT 的
+ * hitLegacy（4–6 片 + 15–25 秒）会把正片小段当广告整批删掉——实测误删 209/359 片。
+ * 西瓜的真广告形态是「一个广告被 DISCONTINUITY 拆成多个短段（如 3 片 + 2 片）」，
+ * 合并后总片数 4–6、总时长 15–25 秒；而正片段本身是完整的 5 片单段。
+ *
+ * 判据（保守，零误删优先）：
+ *   - 按 DISCONTINUITY 切段，统计每段片数与总时长；
+ *   - 只把「连续多个 <4 片的短段」合并成一个候选；
+ *   - 候选满足 4–6 片且 15–25 秒 → 判广告删除；
+ *   - 单个完整段（哪怕 5 片 20 秒）永不删除 —— 这是西瓜正片的形态。
+ */
+function XgTXT($m3u8, $domain, $urldir, &$stats = null)
+{
+    $m3u8 = normalize_newlines($m3u8);
+    $c = cfg('ff_ad') ?: [];
+    $stats = [
+        'engine' => 'XgTXT', 'ts_before' => segment_count($m3u8),
+        'ad_group' => 0, 'dropped' => 0,
+    ];
+
+    $lines = explode("\n", $m3u8);
+    $minSeg = 4;
+    $maxSeg = 6;
+    $minDur = (float)($c['min_duration'] ?? 15.0);
+    $maxDur = (float)($c['max_duration'] ?? 25.0);
+
+    // 段边界：每个 DISCONTINUITY 的行号 + 结束哨兵
+    $bounds = [];
+    foreach ($lines as $i => $line) {
+        if (strpos($line, '#EXT-X-DISCONTINUITY') !== false) $bounds[] = $i;
+    }
+    $nb = count($bounds);
+    if ($nb === 0) {
+        $stats['ts_after'] = segment_count($m3u8);
+        return xg_abs_all($m3u8, $domain, $urldir);
+    }
+
+    // 每段：片数 + 总时长（行号区间 [start, end]）
+    $segments = [];
+    for ($k = 0; $k < $nb; $k++) {
+        $start = $bounds[$k] + 1;
+        $end = ($k + 1 < $nb) ? ($bounds[$k + 1] - 1) : (count($lines) - 1);
+        while ($end >= $start && trim($lines[$end]) === '') $end--;
+        $cnt = 0; $dur = 0.0;
+        for ($i = $start; $i <= $end; $i++) {
+            $t = trim($lines[$i]);
+            if (strpos($t, '#EXTINF:') === 0) {
+                if (preg_match('/^#EXTINF:\s*([0-9.]+)/', $t, $m)) $dur += (float)$m[1];
+                $cnt++;
+            }
+        }
+        $segments[] = ['start' => $start, 'end' => $end, 'cnt' => $cnt, 'dur' => $dur];
+    }
+
+    // 合并连续短段（每段 <4 片）成候选，整体判广告
+    $drop = [];
+    $k = 0;
+    while ($k < $nb) {
+        if ($segments[$k]['cnt'] >= $minSeg) { $k++; continue; }
+        $j = $k; $totCnt = 0; $totDur = 0.0;
+        while ($j < $nb && $segments[$j]['cnt'] < $minSeg) {
+            $totCnt += $segments[$j]['cnt'];
+            $totDur += $segments[$j]['dur'];
+            $j++;
+        }
+        if ($totCnt >= $minSeg && $totCnt <= $maxSeg && $totDur >= $minDur && $totDur <= $maxDur) {
+            for ($x = $k; $x < $j; $x++) {
+                for ($i = $segments[$x]['start']; $i <= $segments[$x]['end']; $i++) $drop[$i] = true;
+            }
+            $stats['ad_group']++;
+            $stats['dropped'] += $totCnt;
+        }
+        $k = $j;
+    }
+
+    $out = [];
+    foreach ($lines as $i => $line) {
+        if (isset($drop[$i])) {
+            $out[] = M3U8_PLACEHOLDER;
+        } elseif (strpos($line, '.key') !== false) {
+            $out[] = fix_key_uri(rtrim($line, "\r"), $domain, $urldir);
+        } else {
+            $out[] = rtrim($line, "\r");
+        }
+    }
+    $result = implode("\n", $out);
+    // 相对路径分片补全绝对 URL（与 FfTXT 一致）
+    $result = xg_abs_all($result, $domain, $urldir);
+    $stats['ts_after'] = segment_count($result);
+    return $result;
+}
+
+// XgTXT 内部：逐行把相对分片补成绝对 URL
+function xg_abs_all($m3u8, $domain, $urldir)
+{
+    $out = [];
+    foreach (explode("\n", $m3u8) as $line) {
+        $t = trim($line);
+        if (is_segment_line($t)) {
+            $out[] = absolute_url($t, $domain, $urldir);
+        } else {
+            $out[] = rtrim($line, "\r");
+        }
+    }
+    return implode("\n", $out);
+}
+
 // 删掉占位分片及其紧邻的 #EXTINF，压缩空行
 function TXT($content)
 {
@@ -1569,9 +1683,14 @@ function m3u8_prepare($url)
 
     // ---- 4. 去广告（统一引擎，内部策略自动选择）----
     $stats = [];
-    $content = ($strategy === 'Ff')
-        ? FfTXT($body, $domain, $urldir, $stats)
-        : BGTXT($body, $domain, $urldir, $stats);
+    if ($strategy === 'Xg') {
+        // 西瓜资源专用：正片是大量 5 片小段，走保守的连续短段合并判据
+        $content = XgTXT($body, $domain, $urldir, $stats);
+    } elseif ($strategy === 'Ff') {
+        $content = FfTXT($body, $domain, $urldir, $stats);
+    } else {
+        $content = BGTXT($body, $domain, $urldir, $stats);
+    }
 
     $before  = segment_count($content);
     $content = TXT($content);
