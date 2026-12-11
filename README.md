@@ -9,12 +9,12 @@
 
 | 方式 | 地址 |
 |---|---|
-| 一键安装包（推荐） | [v1.1 install.zip](https://github.com/Mazzzor/m3u8-adfree-api/releases/download/v1.1.0/m3u8-adfree-api-v1.1-install.zip) |
+| 一键安装包（推荐） | [v1.2 install.zip](https://github.com/Mazzzor/m3u8-adfree-api/releases/download/v1.2.0/m3u8-adfree-api-v1.2-install.zip) |
 | 源码仓库 | https://github.com/Mazzzor/m3u8-adfree-api |
 
-安装包 SHA256：`aa72c859e7f32baa0850c83efdcb3b786082d855def22e1215fb37e84d018a0b`
+安装包 SHA256：`da1a54925528f0feea910ad4265de0534abbf641b9c53a32e2bfbeda95b3d39f`
 
-> v1.1.0（2026-12-11）新增西瓜资源专用 Xg 规则；v1.0.0 为初始版本，仍可下载。
+> v1.2.0（2026-12-11）新增奶香资源加密分界判据；v1.1.0（西瓜资源 Xg 规则）与 v1.0.0 仍可下载。
 
 三步走：解压后把 `m3u8api/` 整个目录上传到站点根 → 目录属主设为 PHP 运行用户（`www` / `nginx`）
 → 浏览器打开 `http://你的域名/m3u8api/admin/install.php` 走四步向导
