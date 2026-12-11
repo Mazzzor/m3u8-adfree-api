@@ -73,6 +73,9 @@ $CONFIG = [
         'alt_dir_min_segments' => 4,     // 异目录段片数下限
         'alt_dir_max_segments' => 12,    // 上限（modujx10 这类为 9 片）
         'alt_dir_out_ratio'    => 0.8,   // 段内"不在主目录"的分片占比达到此值才判广告
+        // 明文短段广告（加密分界型）：正片 AES-128 加密、广告段 METHOD=NONE 且异目录短段。
+        // 与上面各道是 OR 关系；全片明文流不会触发，零误删优先。
+        'plain_key_ad' => true,
     ],
 
     // 量子/暴风去广告：整齐簇优先 → 数字序号 → 旧前缀逻辑（逐级回退）
@@ -87,6 +90,8 @@ $CONFIG = [
         // 异目录短段广告（与 FfTXT 轨道2 同构）：人工特征码命中 Bf 时 BGTXT 也能删这类广告。
         // 判据阈值复用 ff_ad 的 alt_dir_* / min_duration / max_duration，保持全站一致。
         'alt_dir_ad' => true,
+        // 明文短段广告（加密分界型），与 FfTXT 共用同一套判据
+        'plain_key_ad' => true,
     ],
 
     // 拒绝把内网/回环地址当源站，防 SSRF
@@ -1120,6 +1125,120 @@ function alt_dir_ad_drop_lines($lines, &$stats = null)
 }
 
 /**
+ * 明文短段广告判据（加密分界型，全站通用）。
+ *
+ * 背景：部分资源站（实测奶香 aim3u8）正片整段 AES-128 加密，广告段却是 METHOD=NONE 明文，
+ * 且广告来自另一个目录、只有 4 片 / 14~15 秒。现有段判据有两个盲点：
+ *   1) 只从 DISCONTINUITY 之后开始数段，漏掉片头第一段；
+ *   2) 时长下限 15 秒，卡掉 14 秒的段。
+ *
+ * 硬条件（全部满足才删）：
+ *   1) 同一流里同时存在「明文段」和「加密段」；
+ *   2) 加密段分片数占全流 >= 70%（正片主体）；
+ *   3) 候选段是明文段，4-12 片，总时长 10-25 秒；
+ *   4) 候选段分片绝大多数（>=80%）不在全流主目录。
+ * 零误删：全片明文流无加密段 → 不触发；正片短段都在主目录 → 不命中。
+ */
+function plain_key_ad_drop_lines($lines, &$stats = null)
+{
+    $c        = cfg('ff_ad') ?: [];
+    $minSeg   = (int)($c['alt_dir_min_segments'] ?? 4);
+    $maxSeg   = (int)($c['alt_dir_max_segments'] ?? 12);
+    $minDur   = 10.0;   // 比通用 15s 低，覆盖 14s 的短广告段
+    $maxDur   = (float)($c['max_duration'] ?? 25.0);
+    $outRatio = (float)($c['alt_dir_out_ratio'] ?? 0.8);
+    $encMin   = 0.70;
+
+    // 全流主目录 = 分片出现最多的目录（正片所在）
+    $allDirs = [];
+    foreach ($lines as $line) {
+        $t = trim($line);
+        if (!is_segment_line($t)) continue;
+        $clean = (string)preg_replace('/[?#].*$/', '', $t);
+        $slash = strrpos($clean, '/');
+        $d = $slash === false ? '' : substr($clean, 0, $slash + 1);
+        $allDirs[$d] = ($allDirs[$d] ?? 0) + 1;
+    }
+    arsort($allDirs);
+    $mainDir = $allDirs ? (string)array_key_first($allDirs) : '';
+    if ($mainDir === '') return [];
+
+    // 段边界：k=0 从文件开头算起 —— 覆盖片头第一段（现有判据的盲点）
+    $bounds = [];
+    foreach ($lines as $i => $line) {
+        if (strpos($line, '#EXT-X-DISCONTINUITY') !== false) $bounds[] = $i;
+    }
+    $nb = count($bounds) + 1;
+    $segs = [];
+    $keyMode = '';   // KEY 状态跨段继承（HLS 语义）
+    for ($k = 0; $k < $nb; $k++) {
+        $start = ($k === 0) ? 0 : $bounds[$k - 1] + 1;
+        $end   = ($k + 1 < $nb) ? $bounds[$k] - 1 : count($lines) - 1;
+        while ($end >= $start) {
+            $tail = trim($lines[$end]);
+            if ($tail === '' || strpos($tail, '#EXT-X-ENDLIST') === 0) { $end--; continue; }
+            break;
+        }
+        if ($end < $start) continue;
+
+        $count = 0; $total = 0.0; $segDirs = []; $hasTs = false; $segKey = '';
+        for ($i = $start; $i <= $end; $i++) {
+            $t = trim($lines[$i]);
+            if (strpos($t, '#EXT-X-KEY:') === 0) {
+                $keyMode = (stripos($t, 'METHOD=NONE') !== false) ? 'plain' : 'encrypted';
+                $segKey  = $keyMode;
+                continue;
+            }
+            if (strpos($t, '#EXTINF:') === 0) {
+                if (preg_match('/^#EXTINF:\s*([0-9.]+)/', $t, $m)) $total += (float)$m[1];
+                $count++;
+                if ($segKey === '') $segKey = $keyMode;
+                continue;
+            }
+            if (is_segment_line($t)) {
+                $hasTs = true;
+                $clean = (string)preg_replace('/[?#].*$/', '', $t);
+                $slash = strrpos($clean, '/');
+                $d = $slash === false ? '' : substr($clean, 0, $slash + 1);
+                $segDirs[$d] = ($segDirs[$d] ?? 0) + 1;
+            }
+        }
+        if (!$hasTs || $count === 0) continue;
+        if ($segKey === '') $segKey = ($keyMode === '' ? 'plain' : $keyMode);
+        $segs[] = [
+            'start' => $start, 'end' => $end, 'count' => $count,
+            'total' => $total, 'dirs' => $segDirs, 'key' => $segKey,
+        ];
+    }
+    if (count($segs) < 2) return [];
+
+    $allCount = 0; $encCount = 0;
+    foreach ($segs as $s) {
+        $allCount += $s['count'];
+        if ($s['key'] === 'encrypted') $encCount += $s['count'];
+    }
+    if ($allCount === 0 || $encCount / $allCount < $encMin) return [];
+
+    $drop = [];
+    foreach ($segs as $s) {
+        if ($s['key'] !== 'plain') continue;
+        if ($s['count'] < $minSeg || $s['count'] > $maxSeg) continue;
+        if ($s['total'] < $minDur || $s['total'] > $maxDur) continue;
+        $segTotal = array_sum($s['dirs']); $out = 0;
+        foreach ($s['dirs'] as $d => $n) if ($d !== $mainDir) $out += $n;
+        if ($segTotal === 0 || $out / $segTotal < $outRatio) continue;
+        // 只删 EXTINF / 分片 / KEY 行，保留 #EXTM3U 等头部与 DISCONTINUITY / ENDLIST
+        for ($i = $s['start']; $i <= $s['end']; $i++) {
+            $t = trim($lines[$i]);
+            if (strpos($t, '#EXTINF:') === 0 || is_segment_line($t)
+                || strpos($t, '#EXT-X-KEY:') === 0) $drop[] = $i;
+        }
+        if ($stats !== null) $stats['plain_key_hit'] = ($stats['plain_key_hit'] ?? 0) + 1;
+    }
+    return $drop;
+}
+
+/**
  * 量子 / 暴风去广告。
  *
  * 旧逻辑（样本原版，保留兼容）：取第一个分片「去掉末 N 位」作为前缀，
@@ -1201,6 +1320,33 @@ function BGTXT($m3u8, $domain, $urldir, &$stats = null)
             $stats['mode']   = 'alt_dir_ad';
             $stats['dropped'] = substr_count($result, M3U8_PLACEHOLDER);
             $stats['ts_after'] = segment_count(str_replace(M3U8_PLACEHOLDER, '', $result));
+            return $result;
+        }
+    }
+
+    // ---- 第 0.6 道：明文短段广告（加密分界型，全站通用）----
+    // 正片 AES-128 加密、广告段 METHOD=NONE 且来自异目录的短段。覆盖片头第一段，
+    // 补上现有段判据「只从 DISCONTINUITY 之后数段」与「时长下限 15s」的两个盲点。
+    if (!empty($c['plain_key_ad'])) {
+        $pkDrop = plain_key_ad_drop_lines($lines, $stats);
+        if (!empty($pkDrop)) {
+            $dropSet = array_flip($pkDrop);
+            $out = [];
+            foreach ($lines as $i => $line) {
+                if (isset($dropSet[$i])) continue;
+                $t = trim($line);
+                if (strpos($t, '.key') !== false) {
+                    $out[] = fix_key_uri(rtrim($line, "\r"), $domain, $urldir);
+                } elseif (is_segment_line($t)) {
+                    $out[] = absolute_url($t, $domain, $urldir);
+                } else {
+                    $out[] = rtrim($line, "\r");
+                }
+            }
+            $result = implode("\n", $out);
+            $stats['mode']    = 'plain_key_ad';
+            $stats['ts_after'] = segment_count($result);
+            $stats['dropped']  = max(0, $tsCount - (int)$stats['ts_after']);
             return $result;
         }
     }
@@ -1348,6 +1494,33 @@ function FfTXT($m3u8, $domain, $urldir, &$stats = null)
         'segment_dropped' => 0,
         'segment_hit'     => 0,
     ];
+
+    // --- 明文短段广告（加密分界型，全站通用）---
+    // 用原始行号判定，放在其余各道之前，避免前面的删除操作打乱行号。
+    if (!empty($c) && !empty($c['plain_key_ad'])) {
+        $pkLines = explode("\n", $m3u8);
+        $pkDrop  = plain_key_ad_drop_lines($pkLines, $stats);
+        if (!empty($pkDrop)) {
+            $pkSet = array_flip($pkDrop);
+            $out = [];
+            foreach ($pkLines as $i => $line) {
+                if (isset($pkSet[$i])) continue;
+                $t = trim($line);
+                if (is_segment_line($t)) {
+                    $out[] = absolute_url($t, $domain, $urldir);
+                } elseif (strpos($t, '.key') !== false) {
+                    $out[] = fix_key_uri(rtrim($line, "\r"), $domain, $urldir);
+                } else {
+                    $out[] = rtrim($line, "\r");
+                }
+            }
+            $result = implode("\n", $out);
+            $stats['mode']     = 'plain_key_ad';
+            $stats['ts_after'] = segment_count($result);
+            $stats['dropped']  = max(0, (int)$stats['ts_before'] - (int)$stats['ts_after']);
+            return $result;
+        }
+    }
 
     // --- 第一道：旧方案，6 条正则保持原样 ---
     if (!empty($c['legacy_regex'])) {
