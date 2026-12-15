@@ -1,0 +1,28 @@
+m3u8 去广告 API —— 安装必读
+================================
+
+1) 上传
+   把本压缩包解压，将 m3u8api 整个目录上传到站点根目录，
+   最终可通过 http://你的域名/m3u8api/ 访问。
+   PHP 需 7.4+，开启 curl 扩展（数据库可选：SQLite/MySQL，需 pdo）。
+
+2) 目录权限
+   确保 PHP 运行用户（www / nginx）对 m3u8api 目录可写：
+   向导要创建 m3u8api-data/ 与 DADCache/ 并写入配置。
+
+3) nginx 保护（强烈建议）
+   把压缩包内 nginx.conf.example 里的 location 规则加进站点配置并重载。
+   不加：含密码的 PHP 文件仍受代码常量保护返回 404，
+        但 logs/*.log、learned.json 等纯数据文件会暴露。
+
+4) 开始安装
+   浏览器打开 http://你的域名/m3u8api/admin/install.php
+   四步：环境自检 -> 数据库(推荐 SQLite) -> 管理员账号 -> 完成。
+
+5) 使用
+   API:  http://你的域名/m3u8api/index.php?url=<源m3u8地址>
+   后台: http://你的域名/m3u8api/admin/login.php
+
+详见 README.md。敏感文件（config.local.php / secrets.php /
+db.config.php / install.lock / *.db）由服务器运行时生成，
+本包不含、也不应上传。
